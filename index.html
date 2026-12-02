@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>Monitoring PPS Area AUL — Desember 2026</title>
+<style>
+  :root{
+    color-scheme: light;
+    --red:#c8102e; --red-dark:#9c0c24; --red-soft:#fdeef0;
+    --ink:#1c2430; --muted:#5b6675; --line:#dde2ea; --bg:#f4f6f9; --card:#ffffff;
+    --green:#0e7a3d; --green-soft:#e6f4ec; --amber:#b26a00; --amber-soft:#fdf1de;
+    --blue:#175cd3; --blue-soft:#e8effc;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{cursor:pointer;font:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 14px 40px}
+
+  /* ---------- header ---------- */
+  header.top{background:var(--red);color:#fff;padding:16px 0 14px}
+  header.top .wrap{padding-bottom:0}
+  .top h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.2px}
+  .top .sub{margin:2px 0 0;font-size:13px;opacity:.92}
+  .toprow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+  .conn{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+  .conn .dot{width:9px;height:9px;border-radius:50%;background:#ffd23e;flex:none}
+  .conn.live .dot{background:#3ddc74}
+
+  /* ---------- KPI strip ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 4px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+  .kpi .lbl{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase}
+  .kpi .big{font-size:26px;font-weight:800;margin:2px 0 0;line-height:1.1}
+  .kpi .small{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .bar{height:8px;background:#e8ecf2;border-radius:99px;overflow:hidden;margin-top:8px;position:relative}
+  .bar>i{display:block;height:100%;background:var(--red);border-radius:99px}
+  .bar.pace::after{content:"";position:absolute;top:-2px;bottom:-2px;width:2px;background:#1c2430;opacity:.55}
+  .kpi.good .big{color:var(--green)} .kpi.warn .big{color:var(--amber)}
+
+  /* ---------- tabs ---------- */
+  nav.tabs{display:flex;gap:6px;margin:16px 0 12px;flex-wrap:wrap}
+  nav.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:600;color:var(--muted)}
+  nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  section.panel{display:none}
+  section.panel.on{display:block}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .card h2{margin:0 0 4px;font-size:17px}
+  .card h3{margin:0 0 8px;font-size:15px}
+  .hint{font-size:13px;color:var(--muted);margin:0 0 12px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+  label.f{display:block;font-size:13px;font-weight:600;margin-bottom:10px}
+  label.f span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
+  select,input[type="number"],input[type="date"],input[type="search"]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+  select:focus,input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+  .qtywrap{position:relative}
+  .qtywrap small{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:11.5px;pointer-events:none}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:#fff;font-weight:700;padding:10px 18px;min-height:44px}
+  .btn.red{background:var(--red);border-color:var(--red)}
+  .btn.ghost{background:#fff;color:var(--ink)}
+  .btn.wa{background:#128c4b;border-color:#128c4b}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+
+  .preview{border:1px dashed var(--line);border-radius:var(--radius);padding:12px 14px;background:#fbfcfe}
+  .preview .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:14px}
+  .preview .row b{font-variant-numeric:tabular-nums}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700}
+  .pill.ok{background:var(--green-soft);color:var(--green)}
+  .pill.low{background:var(--amber-soft);color:var(--amber)}
+  .pill.none{background:#edf0f4;color:var(--muted)}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);border-bottom:2px solid var(--line)}
+  td.l,th.l{text-align:left}
+  tr.store-row{cursor:pointer}
+  tr.store-row:hover td{background:#f7f9fc}
+  .pct{font-weight:700}
+  .pct.ok{color:var(--green)} .pct.low{color:var(--amber)} .pct.bad{color:var(--red)}
+  .mini{height:6px;background:#e8ecf2;border-radius:99px;overflow:hidden;min-width:56px;margin-top:4px}
+  .mini>i{display:block;height:100%;background:var(--red)}
+  .mini.green>i{background:var(--green)}
+
+  .accards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+  .accard{border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;background:#fff}
+  .accard .nm{font-weight:700;font-size:15px}
+  .accard .big{font-size:23px;font-weight:800}
+  .accard .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);padding:2px 0}
+  .accard .row b{color:var(--ink)}
+
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .filters>*{flex:1 1 150px}
+  .entries{margin-top:10px}
+  .entry{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;margin-bottom:8px;background:#fff;font-size:13.5px}
+  .entry .del{border:none;background:none;color:var(--red);font-weight:700;padding:4px 8px;min-height:36px}
+  .empty{border:1px dashed var(--line);border-radius:var(--radius);padding:18px;text-align:center;color:var(--muted);font-size:14px;background:#fbfcfe}
+  textarea{width:100%;min-height:220px;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#fbfcfe;color:var(--ink)}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{color:var(--muted);font-size:12.5px;margin-top:18px}
+  dialog{border:1px solid var(--line);border-radius:12px;padding:0;max-width:520px;width:calc(100vw - 28px)}
+  dialog::backdrop{background:rgba(20,26,36,.45)}
+  .dlg{padding:18px}
+  .dlg h3{margin:0 0 2px;font-size:17px}
+  @media (max-width:760px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .grid2,.grid3{grid-template-columns:1fr}
+    .top h1{font-size:19px}
+    table{font-size:12.5px}
+    th,td{padding:7px 5px}
+    .hidemb{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="toprow">
+      <div>
+        <h1>Monitoring PPS Area AUL</h1>
+        <p class="sub">AM Andi Rusli · 108 toko · Periode Desember 2026 · Input QTY per shift oleh toko, dipantau langsung per AC</p>
+      </div>
+      <span class="conn" id="connBadge"><span class="dot"></span><span id="connText">Memuat data…</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- KPI strip -->
+  <div class="kpis" id="kpis"></div>
+  <p class="hint" id="paceNote" style="margin-top:6px"></p>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="input">Input Toko</button>
+    <button role="tab" aria-selected="false" data-tab="pantau">Pantau per AC</button>
+    <button role="tab" aria-selected="false" data-tab="peringkat">Peringkat Toko</button>
+    <button role="tab" aria-selected="false" data-tab="rekap">Rekap</button>
+  </nav>
+
+  <!-- ============ INPUT ============ -->
+  <section class="panel on" id="panel-input">
+    <div class="card">
+      <h2>Input QTY per Shift</h2>
+      <p class="hint">Pilih toko dan shift, lalu isi QTY yang terjual pada shift tersebut: <b>PSM</b> (pcs), <b>PWP</b> (pcs), dan <b>Serba Gratis</b> (paket). Angka dijumlahkan otomatis ke total bulan berjalan toko.</p>
+      <div class="grid3">
+        <label class="f"><span>Tanggal</span><input type="date" id="inDate" /></label>
+        <label class="f"><span>Shift</span>
+          <select id="inShift">
+            <option value="1">Shift 1</option>
+            <option value="2">Shift 2</option>
+            <option value="3">Shift 3</option>
+          </select>
+        </label>
+        <label class="f"><span>AC</span><select id="inAcFilter"></select></label>
+      </div>
+      <label class="f"><span>Toko</span><select id="inStore"></select></label>
+      <div class="grid3">
+        <label class="f"><span>PSM (pcs)</span><span class="qtywrap"><input type="number" id="inPsm" min="0" step="1" inputmode="numeric" placeholder="0" /><small id="tgtPsm"></small></span></label>
+        <label class="f"><span>PWP (pcs)</span><span class="qtywrap"><input type="number" id="inPwp" min="0" step="1" inputmode="numeric" placeholder="0" /><small id="tgtPwp"></small></span></label>
+        <label class="f"><span>Serba Gratis (paket)</span><span class="qtywrap"><input type="number" id="inSer" min="0" step="1" inputmode="numeric" placeholder="0" /><small id="tgtSer"></small></span></label>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="btnrow">
+        <button class="btn red" id="btnSave">Simpan Input Shift</button>
+        <button class="btn ghost" id="btnClear">Kosongkan</button>
+      </div>
+      <p class="hint" id="saveNote" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h3>Input Terakhir</h3>
+      <p class="hint">Entri terbaru dari semua toko pada sesi ini. Ketuk baris toko di tab Peringkat untuk melihat rincian per shift.</p>
+      <div id="recentList"></div>
+    </div>
+  </section>
+
+  <!-- ============ PANTAU PER AC ============ -->
+  <section class="panel" id="panel-pantau">
+    <div class="card">
+      <h2>Pantau per AC</h2>
+      <p class="hint">Ringkasan pergerakan per AC: pencapaian PPS terhadap target Desember, per indikator, dan berapa toko yang sudah input hari ini.</p>
+      <label class="f" style="max-width:260px"><span>Tanggal pantau</span><input type="date" id="monDate" /></label>
+      <div class="accards" id="acCards"></div>
+    </div>
+  </section>
+
+  <!-- ============ PERINGKAT ============ -->
+  <section class="panel" id="panel-peringkat">
+    <div class="card">
+      <h2>Peringkat Toko — Desember 2026</h2>
+      <p class="hint">Diurutkan dari pencapaian PPS tertinggi. Garis hitam pada target waktu = patokan proporsional tanggal berjalan (<span id="pacePctLbl"></span> dari bulan). Ketuk baris untuk rincian per shift.</p>
+      <div class="filters">
+        <select id="fltAc"></select>
+        <input type="search" id="fltQ" placeholder="Cari kode / nama toko…" />
+        <select id="fltStatus">
+          <option value="">Semua status</option>
+          <option value="atas">Di atas / sesuai ritme</option>
+          <option value="bawah">Di bawah ritme</option>
+          <option value="belum">Belum ada input</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto">
+      <table id="rankTable">
+        <thead><tr>
+          <th class="l">#</th><th class="l">Toko</th><th class="l hidemb">AC</th>
+          <th>PSM</th><th>PWP</th><th>Serba Gratis</th><th>PPS</th><th class="l">Status</th>
+        </tr></thead>
+        <tbody id="rankBody"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REKAP ============ -->
+  <section class="panel" id="panel-rekap">
+    <div class="card">
+      <h2>Rekap untuk Dibagikan</h2>
+      <p class="hint">Teks rekap pencapaian per AC dan per toko dari data yang sudah masuk. Salin lalu kirim ke grup — berguna sebagai laporan harian sambil menunggu database bersama aktif.</p>
+      <div class="grid2">
+        <label class="f"><span>Cakupan</span>
+          <select id="rkScope">
+            <option value="area">Seluruh Area AUL</option>
+            <option value="ac">Per AC (pilih di kanan)</option>
+          </select>
+        </label>
+        <label class="f"><span>AC</span><select id="rkAc"></select></label>
+      </div>
+      <textarea id="rkText" readonly></textarea>
+      <div class="btnrow">
+        <button class="btn" id="btnCopy">Salin Rekap</button>
+        <a class="btn wa" id="btnWa" href="#" target="_blank" rel="noopener" style="text-decoration:none">Kirim via WhatsApp</a>
+        <button class="btn ghost" id="btnRkRefresh">Perbarui Teks</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Target per toko: file TARGET PPS DES 2026 (target PSM, PWP, Serba Gratis per toko, Desember 2026). PPS = gabungan ketiga indikator; pencapaian dihitung Actual ÷ Target. Patokan ritme bersifat proporsional terhadap tanggal berjalan, bukan angka resmi OPR.
+  </footer>
+</div>
+
+<dialog id="storeDlg"><div class="dlg">
+  <h3 id="dlgTitle"></h3>
+  <p class="hint" id="dlgSub" style="margin-bottom:8px"></p>
+  <div id="dlgBody"></div>
+  <div class="btnrow"><button class="btn ghost" id="dlgClose">Tutup</button></div>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Database bersama PPS (Apps Script di atas Sheet "Database Input PPS").
+   Kontrak API — semua panggilan GET dengan query string:
+     BACA:   GET <url>            -> {ok:true, entries:[{tanggal, kode,
+                                      shift, psm, pwp, ser}]}
+     SIMPAN: GET <url>?action=save&tanggal=YYYY-MM-DD&kode=KODE&shift=1|2|3
+             &psm=..&pwp=..&ser=.. -> {ok:true, updated:false|true}
+             (kunci tanggal+kode+shift yang sama ditimpa, bukan dobel)
+   Kalau API tidak terjangkau, halaman menampilkan data terakhir yang
+   berhasil dimuat dan input baru tetap tersimpan di sesi halaman ini.
+===================================================================== */
+var PPS_API_URL = "https://script.google.com/macros/s/AKfycbyZUFVR8TH-6imeoIM7I6KaO5XJZIFVxVORQkOOIaW4ZlBHNveszSsaIIbUuw-R9B8r/exec";
+
+/* Target Desember 2026 per toko — file TARGET PPS DES 2026.
+   [kode, nama, AC, target PSM, target PWP, target Serba Gratis] */
+var STORES = [
+["W067", "LETDA SUJONO", "Agung Fibri Suharyanto", 1582, 834, 389],
+["W144", "CEMARA ASRI 2", "Agung Fibri Suharyanto", 3096, 963, 327],
+["W146", "PANCING", "Agung Fibri Suharyanto", 2067, 568, 337],
+["W148", "CEMARA ASRI", "Agung Fibri Suharyanto", 3745, 1089, 449],
+["W172", "RAKYAT", "Agung Fibri Suharyanto", 1237, 626, 301],
+["W318", "JL. RS HAJI", "Agung Fibri Suharyanto", 3209, 799, 389],
+["W395", "CINTA RAKYAT", "Agung Fibri Suharyanto", 1752, 811, 284],
+["W429", "TEMPULING 2", "Agung Fibri Suharyanto", 1852, 695, 383],
+["W434", "WILLIEM ISKANDAR", "Agung Fibri Suharyanto", 3426, 1018, 438],
+["W530", "BHAYANGKARA", "Agung Fibri Suharyanto", 1898, 866, 392],
+["W712", "JALAN SLAMAT KETAREN", "Agung Fibri Suharyanto", 2890, 812, 326],
+["W855", "TUASAN PSR III", "Agung Fibri Suharyanto", 1639, 556, 265],
+["W880", "MABAR HILIR", "Agung Fibri Suharyanto", 1942, 712, 348],
+["W894", "SIMPANG RAKYAT", "Agung Fibri Suharyanto", 1664, 698, 267],
+["W947", "KOMP MUTIARA PALLACE", "Agung Fibri Suharyanto", 2148, 600, 276],
+["W076", "AYAHANDA", "Else Nainggolan", 2008, 748, 361],
+["W085", "HOTEL SWISS BELLIN", "Else Nainggolan", 1557, 267, 114],
+["W095", "BILAL", "Else Nainggolan", 2848, 816, 349],
+["W099", "GAHARU", "Else Nainggolan", 2106, 556, 268],
+["W117", "SUNGGAL 2", "Else Nainggolan", 2213, 758, 306],
+["W140", "S. PARMAN", "Else Nainggolan", 3982, 1396, 409],
+["W162", "HOTEL CORDELA", "Else Nainggolan", 1138, 203, 74],
+["W212", "BAMBU 2", "Else Nainggolan", 1799, 674, 229],
+["W277", "ASIA", "Else Nainggolan", 2556, 717, 342],
+["W379", "SEKIP", "Else Nainggolan", 4200, 1044, 433],
+["W399", "SEI BATANGHARI", "Else Nainggolan", 2438, 822, 366],
+["W504", "JALAN SEKIP MEDAN", "Else Nainggolan", 2557, 642, 274],
+["W702", "ISKANDAR MUDA MDN", "Else Nainggolan", 1702, 753, 332],
+["W844", "PABRIK TENUN", "Else Nainggolan", 2161, 628, 387],
+["W863", "SUTOMO UJUNG", "Else Nainggolan", 2564, 713, 392],
+["W910", "GAJAH MADA", "Else Nainggolan", 4917, 1271, 434],
+["W916", "ISKANDAR MUDA 2", "Else Nainggolan", 3720, 1002, 295],
+["W030", "TITI PAHLAWAN", "Firmansyah Akbar", 2910, 955, 358],
+["W071", "PERINTIS KEMERDEKAAN", "Firmansyah Akbar", 1382, 627, 244],
+["W072", "HAMPARAN PERAK", "Firmansyah Akbar", 3473, 1186, 332],
+["W079", "KLAMBIR LIMA 2", "Firmansyah Akbar", 1938, 936, 293],
+["W143", "MU CITY", "Firmansyah Akbar", 2929, 1032, 343],
+["W190", "MARELAN 2", "Firmansyah Akbar", 1411, 735, 381],
+["W288", "SUMATERA BELAWAN", "Firmansyah Akbar", 2178, 1131, 349],
+["W316", "VETERAN LABUHAN DELI", "Firmansyah Akbar", 2173, 620, 279],
+["W365", "PAYA PASIR", "Firmansyah Akbar", 4054, 1662, 417],
+["W372", "SIMPANG MARELAN", "Firmansyah Akbar", 1544, 714, 408],
+["W715", "VETERAN DELI SERDANG", "Firmansyah Akbar", 3335, 1199, 415],
+["W732", "KLUMPANG / F", "Firmansyah Akbar", 1664, 648, 271],
+["W789", "MARTUBUNG", "Firmansyah Akbar", 2912, 862, 322],
+["W836", "PLATINARAYA", "Firmansyah Akbar", 2410, 826, 270],
+["W875", "KLAMBIR LIMA RAYA", "Firmansyah Akbar", 1911, 764, 349],
+["W915", "MANUNGGAL", "Firmansyah Akbar", 2077, 591, 208],
+["W959", "BESAR MARTUBUNG", "Firmansyah Akbar", 947, 724, 329],
+["W048", "BUNGA ASOKA", "Hari Yanto", 2419, 856, 312],
+["W052", "PINTU AIR", "Hari Yanto", 3063, 1022, 313],
+["W075", "SUNGGAL", "Hari Yanto", 1714, 551, 243],
+["W236", "SRI GUNTING", "Hari Yanto", 1331, 615, 270],
+["W338", "KWALA BEKALA", "Hari Yanto", 2212, 1148, 278],
+["W769", "SIMPANG LUKU", "Hari Yanto", 3265, 968, 361],
+["W773", "MENCIRIM SUNGGAL", "Hari Yanto", 1490, 780, 309],
+["W787", "KUTALIMBARU", "Hari Yanto", 1621, 806, 335],
+["W816", "JALAN RINGROAD MEDAN", "Hari Yanto", 2827, 798, 299],
+["W830", "GLUGUR RIMBUN / F", "Hari Yanto", 2098, 730, 325],
+["W920", "JOHAR MENCIRIM", "Hari Yanto", 1465, 464, 216],
+["W924", "RINGROAD SUNGGAL", "Hari Yanto", 3470, 844, 371],
+["W938", "TB SIMATUPANG/F", "Hari Yanto", 1944, 558, 332],
+["W023", "GARUDA RAYA", "Oki Yudistia", 1993, 795, 264],
+["W073", "M. YAKUB LUBIS 2", "Oki Yudistia", 2364, 1015, 304],
+["W200", "METEOROLOGI", "Oki Yudistia", 2050, 657, 328],
+["W247", "LAU DENDANG", "Oki Yudistia", 1655, 693, 278],
+["W313", "GARUDA RAYA 2", "Oki Yudistia", 1613, 788, 279],
+["W383", "SIMPANG SOSRO", "Oki Yudistia", 1810, 662, 334],
+["W418", "PENDIDIKAN", "Oki Yudistia", 2328, 808, 343],
+["W470", "GARUDA MANDALA", "Oki Yudistia", 2439, 634, 253],
+["W472", "KAPTEN SIHOMBING", "Oki Yudistia", 3899, 1062, 357],
+["W503", "PERHUBUNGAN RAYA", "Oki Yudistia", 1193, 570, 387],
+["W562", "BANDAR SETIA", "Oki Yudistia", 1645, 836, 392],
+["W709", "TERUSAN", "Oki Yudistia", 2012, 974, 320],
+["W804", "MEDAN TEMBUNG", "Oki Yudistia", 2284, 710, 285],
+["W842", "SAMPALI", "Oki Yudistia", 2402, 598, 271],
+["W882", "GAMA CITY", "Oki Yudistia", 4436, 887, 379],
+["W925", "TANGGUK BONGKAR", "Oki Yudistia", 2207, 804, 275],
+["W028", "IBRAHIM UMAR", "Roga Exaudi Sembiring", 2051, 729, 310],
+["W046", "SUTRISNO", "Roga Exaudi Sembiring", 1435, 618, 273],
+["W078", "HM YAMIN", "Roga Exaudi Sembiring", 2350, 877, 393],
+["W087", "PELAJAR", "Roga Exaudi Sembiring", 3355, 1026, 342],
+["W101", "HM JONI", "Roga Exaudi Sembiring", 2189, 883, 362],
+["W134", "WAHIDIN", "Roga Exaudi Sembiring", 2768, 813, 318],
+["W181", "MANDALA BY PASS", "Roga Exaudi Sembiring", 1674, 709, 277],
+["W185", "AR HAKIM 2", "Roga Exaudi Sembiring", 2589, 811, 347],
+["W202", "DENAI", "Roga Exaudi Sembiring", 1645, 763, 255],
+["W261", "CEMARA HIJAU", "Roga Exaudi Sembiring", 3694, 1038, 431],
+["W343", "HM JONI RAYA", "Roga Exaudi Sembiring", 2100, 670, 320],
+["W559", "H.M YAMIN MEDAN", "Roga Exaudi Sembiring", 1825, 614, 322],
+["W667", "JL RELA", "Roga Exaudi Sembiring", 2216, 835, 327],
+["W818", "AKSARA PANCING", "Roga Exaudi Sembiring", 2784, 744, 316],
+["W015", "MEDAN BATANG KUIS", "Septiani", 2146, 730, 332],
+["W042", "UTAMA BATANG KUIS", "Septiani", 2024, 943, 368],
+["W049", "BERINGIN PASAR VII", "Septiani", 1548, 991, 288],
+["W051", "M. YAKUB LUBIS", "Septiani", 1340, 754, 320],
+["W080", "BESAR TEMBUNG 3", "Septiani", 1926, 1013, 282],
+["W165", "SEI ROTAN", "Septiani", 1494, 912, 261],
+["W401", "BUSTAMAM", "Septiani", 2396, 1387, 321],
+["W432", "SIDOMULYO", "Septiani", 1440, 874, 331],
+["W480", "BT KUIS TANJUNG SARI", "Septiani", 2919, 1064, 312],
+["W561", "DESA KOLAM", "Septiani", 1993, 951, 331],
+["W597", "PUSAKA PSR XI", "Septiani", 1849, 1082, 414],
+["W705", "RUMBIA", "Septiani", 2899, 1076, 254],
+["W713", "SIMPANG JERMAL", "Septiani", 4298, 1762, 377],
+["W802", "TEMBUNG PASAR IX", "Septiani", 1929, 714, 275],
+["W853", "PANCASILA", "Septiani", 2199, 1055, 287],
+["W955", "BK TANJUNG SARI", "Septiani", 1402, 524, 226]
+];
+var STORE_MAP = {};
+STORES.forEach(function(s){ STORE_MAP[s[0]] = {kd:s[0], nm:s[1], ac:s[2], psm:s[3], pwp:s[4], ser:s[5], total:s[3]+s[4]+s[5]}; });
+var ACS = [];
+STORES.forEach(function(s){ if(ACS.indexOf(s[2])<0) ACS.push(s[2]); });
+
+var ENTRIES = []; // {id, date, shift, kd, psm, pwp, ser, ts}
+var LIVE = false;
+
+var $ = function(id){ return document.getElementById(id); };
+function fmt(n){ return Math.round(n).toLocaleString("id-ID"); }
+function pct(a,t){ return t>0 ? a/t*100 : 0; }
+function pctTxt(a,t){ return pct(a,t).toFixed(2).replace(".",",") + "%"; }
+function todayStr(d){ d=d||new Date(); var m=("0"+(d.getMonth()+1)).slice(-2), dd=("0"+d.getDate()).slice(-2); return d.getFullYear()+"-"+m+"-"+dd; }
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){t.classList.remove("show")},2600); }
+
+/* Ritme proporsional: tanggal berjalan / 31 hari Desember */
+function paceRatio(){ var now=new Date(); if(now.getFullYear()===2026 && now.getMonth()===11) return now.getDate()/31; if(now<new Date(2026,11,1)) return 0; return 1; }
+
+function storeAgg(kd, uptoDate){
+  var a={psm:0,pwp:0,ser:0};
+  ENTRIES.forEach(function(e){ if(e.kd===kd && (!uptoDate || e.date<=uptoDate)){ a.psm+=e.psm; a.pwp+=e.pwp; a.ser+=e.ser; } });
+  a.total=a.psm+a.pwp+a.ser; return a;
+}
+function acAgg(ac, uptoDate){
+  var a={psm:0,pwp:0,ser:0,tPsm:0,tPwp:0,tSer:0,stores:0,reported:new Set()};
+  STORES.forEach(function(s){ if(s[2]!==ac) return; a.stores++; a.tPsm+=s[3]; a.tPwp+=s[4]; a.tSer+=s[5]; });
+  ENTRIES.forEach(function(e){ var st=STORE_MAP[e.kd]; if(st && st.ac===ac && (!uptoDate || e.date<=uptoDate)){ a.psm+=e.psm; a.pwp+=e.pwp; a.ser+=e.ser; a.reported.add(e.kd); } });
+  a.total=a.psm+a.pwp+a.ser; a.tTotal=a.tPsm+a.tPwp+a.tSer; return a;
+}
+function areaAgg(uptoDate){
+  var a={psm:0,pwp:0,ser:0,tPsm:0,tPwp:0,tSer:0,reported:new Set()};
+  STORES.forEach(function(s){ a.tPsm+=s[3]; a.tPwp+=s[4]; a.tSer+=s[5]; });
+  ENTRIES.forEach(function(e){ if(!uptoDate || e.date<=uptoDate){ a.psm+=e.psm; a.pwp+=e.pwp; a.ser+=e.ser; a.reported.add(e.kd); } });
+  a.total=a.psm+a.pwp+a.ser; a.tTotal=a.tPsm+a.tPwp+a.tSer; return a;
+}
+function statusOf(p, hasInput){
+  if(!hasInput) return {cls:"none", txt:"Belum input"};
+  var pace=paceRatio()*100;
+  if(p>=pace) return {cls:"ok", txt:"Sesuai ritme"};
+  if(p>=pace*0.7) return {cls:"low", txt:"Di bawah ritme"};
+  return {cls:"low", txt:"Jauh di bawah ritme"};
+}
+function pctClass(p, hasInput){
+  if(!hasInput) return "";
+  var pace=paceRatio()*100;
+  if(p>=pace) return "ok"; if(p>=pace*0.7) return "low"; return "bad";
+}
+
+/* ---------------- KPI ---------------- */
+function renderKpis(){
+  var a=areaAgg(), pace=paceRatio()*100;
+  function kpi(lbl, val, tgt, note){
+    var p=pct(val,tgt), cls = p>=pace ? "good" : (p>=pace*0.7 ? "warn":"");
+    return '<div class="kpi '+cls+'"><div class="lbl">'+lbl+'</div><div class="big">'+p.toFixed(2).replace(".",",")+'%</div>'+
+      '<div class="small">'+fmt(val)+' / '+fmt(tgt)+'</div>'+
+      '<div class="bar pace" style="--x:'+pace+'%"><i style="width:'+Math.min(p,100)+'%"></i></div>'+
+      '<div class="small">'+note+'</div></div>';
+  }
+  $("kpis").innerHTML =
+    kpi("PPS Total", a.total, a.tTotal, a.reported.size+" dari "+STORES.length+" toko sudah input") +
+    kpi("PSM", a.psm, a.tPsm, "target "+fmt(a.tPsm)+" pcs") +
+    kpi("PWP", a.pwp, a.tPwp, "target "+fmt(a.tPwp)+" pcs") +
+    kpi("Serba Gratis", a.ser, a.tSer, "target "+fmt(a.tSer)+" paket");
+  document.querySelectorAll(".bar.pace").forEach(function(b){ b.style.setProperty("--x", pace+"%"); b.style.backgroundImage="linear-gradient(90deg, transparent "+pace+"%, rgba(28,36,48,.0) "+pace+"%)"; });
+  $("paceNote").textContent = "Patokan ritme hari ini: " + pace.toFixed(1).replace(".",",") + "% dari target bulan (proporsional tanggal berjalan di Desember). Garis pada bar = posisi ritme.";
+  $("pacePctLbl").textContent = pace.toFixed(1).replace(".",",") + "%";
+}
+
+/* ---------------- Input ---------------- */
+function fillAcSelects(){
+  var opts = ACS.map(function(ac){ return '<option value="'+ac+'">'+ac+'</option>'; }).join("");
+  $("inAcFilter").innerHTML = '<option value="">Semua AC</option>'+opts;
+  $("fltAc").innerHTML = '<option value="">Semua AC</option>'+opts;
+  $("rkAc").innerHTML = opts;
+}
+function fillStoreSelect(){
+  var acf=$("inAcFilter").value, html="";
+  ACS.forEach(function(ac){
+    if(acf && ac!==acf) return;
+    html+='<optgroup label="'+ac+'">';
+    STORES.forEach(function(s){ if(s[2]===ac) html+='<option value="'+s[0]+'">'+s[0]+' — '+s[1]+'</option>'; });
+    html+="</optgroup>";
+  });
+  $("inStore").innerHTML=html;
+  renderPreview();
+}
+function num(id){ var v=parseFloat($(id).value); return isNaN(v)||v<0?0:v; }
+function renderPreview(){
+  var st=STORE_MAP[$("inStore").value]; if(!st){ $("preview").innerHTML=""; return; }
+  $("tgtPsm").textContent="target "+fmt(st.psm);
+  $("tgtPwp").textContent="target "+fmt(st.pwp);
+  $("tgtSer").textContent="target "+fmt(st.ser);
+  var cur=storeAgg(st.kd);
+  var add={psm:num("inPsm"), pwp:num("inPwp"), ser:num("inSer")};
+  var after={psm:cur.psm+add.psm, pwp:cur.pwp+add.pwp, ser:cur.ser+add.ser};
+  after.total=after.psm+after.pwp+after.ser;
+  var p=pct(after.total, st.total), stt=statusOf(p, ENTRIES.some(function(e){return e.kd===st.kd}) || (add.psm+add.pwp+add.ser)>0);
+  function row(lbl,a,t){ return '<div class="row"><span>'+lbl+'</span><b>'+fmt(a)+' / '+fmt(t)+' · '+pctTxt(a,t)+'</b></div>'; }
+  $("preview").innerHTML =
+    '<div class="row"><span><b>'+st.kd+' '+st.nm+'</b> · '+st.ac+'</span><span class="pill '+stt.cls+'">'+stt.txt+'</span></div>'+
+    row("PSM setelah input ini", after.psm, st.psm)+
+    row("PWP setelah input ini", after.pwp, st.pwp)+
+    row("Serba Gratis setelah input ini", after.ser, st.ser)+
+    row("PPS setelah input ini", after.total, st.total)+
+    '<div class="row"><span>Sisa PPS untuk mencapai target</span><b>'+fmt(Math.max(st.total-after.total,0))+' qty</b></div>';
+}
+function saveEntry(){
+  var st=STORE_MAP[$("inStore").value]; if(!st){ toast("Pilih toko dulu."); return; }
+  var e={ id:"", date:$("inDate").value||todayStr(), shift:String($("inShift").value), kd:st.kd,
+          psm:num("inPsm"), pwp:num("inPwp"), ser:num("inSer"), ts:Date.now() };
+  e.id = e.date+"|"+e.kd+"|"+e.shift;
+  if(e.psm+e.pwp+e.ser<=0){ toast("Isi minimal satu QTY yang lebih dari 0."); return; }
+  /* Kunci tanggal+kode+shift yang sama ditimpa, bukan dobel — sama seperti API. */
+  ENTRIES=ENTRIES.filter(function(x){ return x.id!==e.id; });
+  ENTRIES.push(e);
+  $("inPsm").value=""; $("inPwp").value=""; $("inSer").value="";
+  renderAll();
+  if(!PPS_API_URL){ toast("Tersimpan di sesi: "+st.kd+" Shift "+e.shift+" · PPS toko sekarang "+pctTxt(storeAgg(st.kd).total, st.total)); return; }
+  var btn=$("btnSave"); btn.disabled=true;
+  var url=PPS_API_URL+"?action=save&tanggal="+encodeURIComponent(e.date)
+    +"&kode="+encodeURIComponent(e.kd)
+    +"&shift="+encodeURIComponent(e.shift)
+    +"&psm="+encodeURIComponent(e.psm)
+    +"&pwp="+encodeURIComponent(e.pwp)
+    +"&ser="+encodeURIComponent(e.ser);
+  fetch(url).then(function(r){ return r.json(); }).then(function(j){
+    btn.disabled=false;
+    if(j && j.ok){
+      toast("Tersimpan ✓ — "+st.kd+" Shift "+e.shift+(j.updated ? " (diperbarui)" : "")+" · PPS toko sekarang "+pctTxt(storeAgg(st.kd).total, st.total));
+      loadData(); /* muat ulang dari API supaya tampilan = isi database */
+    } else {
+      toast("Server menolak menyimpan — input tetap tampil di sesi halaman ini.");
+    }
+  }).catch(function(){
+    btn.disabled=false;
+    setConn(false, "Database tidak terjangkau — menampilkan data sesi halaman ini");
+    toast("Koneksi ke database gagal — input tersimpan di sesi halaman ini.");
+  });
+}
+function renderRecent(){
+  var list=ENTRIES.slice().sort(function(a,b){return b.ts-a.ts}).slice(0,12);
+  if(!list.length){ $("recentList").innerHTML='<div class="empty">Belum ada input pada sesi ini. Input pertama dari toko akan muncul di sini.</div>'; return; }
+  $("recentList").innerHTML=list.map(function(e){
+    var st=STORE_MAP[e.kd];
+    return '<div class="entry"><div><b>'+e.kd+' '+st.nm+'</b> · '+st.ac+'<br><span style="color:var(--muted)">'+e.date+' · Shift '+e.shift+' — PSM '+fmt(e.psm)+' · PWP '+fmt(e.pwp)+' · Serba Gratis '+fmt(e.ser)+'</span></div>'+
+    '<button class="del" data-del="'+e.id+'" aria-label="Hapus entri">Hapus</button></div>';
+  }).join("");
+  document.querySelectorAll("[data-del]").forEach(function(b){ b.addEventListener("click", function(){
+    ENTRIES=ENTRIES.filter(function(x){return x.id!==b.getAttribute("data-del")}); renderAll(); toast("Entri dihapus dari tampilan sesi ini.");
+  });});
+}
+
+/* ---------------- Pantau per AC ---------------- */
+function renderAcCards(){
+  var d=$("monDate").value||todayStr();
+  $("acCards").innerHTML=ACS.map(function(ac){
+    var a=acAgg(ac), today=acAgg(ac,d), prev=acAgg(ac, prevDay(d));
+    var todayQty=(today.total)-(prev.total);
+    var p=pct(a.total,a.tTotal), stt=statusOf(p, a.reported.size>0);
+    function row(lbl,v,t){ return '<div class="row"><span>'+lbl+'</span><b>'+fmt(v)+' / '+fmt(t)+' · '+pctTxt(v,t)+'</b></div>'; }
+    return '<div class="accard"><div class="nm">'+ac+'</div>'+
+      '<div class="big" style="color:'+(p>=paceRatio()*100?"var(--green)":"var(--ink)")+'">'+p.toFixed(2).replace(".",",")+'%</div>'+
+      '<div class="row"><span>PPS kumulatif</span><b>'+fmt(a.total)+' / '+fmt(a.tTotal)+'</b></div>'+
+      row("PSM",a.psm,a.tPsm)+row("PWP",a.pwp,a.tPwp)+row("Serba Gratis",a.ser,a.tSer)+
+      '<div class="row"><span>Input pada '+d+'</span><b>'+fmt(Math.max(todayQty,0))+' qty</b></div>'+
+      '<div class="row"><span>Toko sudah input</span><b>'+a.reported.size+' / '+a.stores+'</b></div>'+
+      '<div style="margin-top:6px"><span class="pill '+stt.cls+'">'+stt.txt+'</span></div></div>';
+  }).join("");
+}
+function prevDay(ds){ var d=new Date(ds+"T12:00:00"); d.setDate(d.getDate()-1); return todayStr(d); }
+
+/* ---------------- Peringkat ---------------- */
+function renderRank(){
+  var acf=$("fltAc").value, q=($("fltQ").value||"").toLowerCase(), sf=$("fltStatus").value;
+  var rows=STORES.map(function(s){
+    var st=STORE_MAP[s[0]], a=storeAgg(st.kd), has=ENTRIES.some(function(e){return e.kd===st.kd});
+    return {st:st,a:a,p:pct(a.total,st.total),has:has};
+  }).sort(function(x,y){ return y.p-x.p || y.a.total-x.a.total; });
+  var html="", rank=0;
+  rows.forEach(function(r){
+    rank++;
+    var stt=statusOf(r.p, r.has);
+    if(acf && r.st.ac!==acf) return;
+    if(q && (r.st.kd.toLowerCase().indexOf(q)<0 && r.st.nm.toLowerCase().indexOf(q)<0)) return;
+    if(sf==="atas" && !(r.has && r.p>=paceRatio()*100)) return;
+    if(sf==="bawah" && !(r.has && r.p<paceRatio()*100)) return;
+    if(sf==="belum" && r.has) return;
+    function cell(v,t){ var p2=pct(v,t); return fmt(v)+' <span class="pct '+pctClass(p2, r.has)+'">('+p2.toFixed(1).replace(".",",")+'%)</span><div class="mini '+(p2>=paceRatio()*100?"green":"")+'"><i style="width:'+Math.min(p2,100)+'%"></i></div>'; }
+    html+='<tr class="store-row" data-kd="'+r.st.kd+'"><td class="l">'+rank+'</td><td class="l"><b>'+r.st.kd+'</b> '+r.st.nm+'</td><td class="l hidemb">'+r.st.ac+'</td>'+
+      '<td>'+cell(r.a.psm, r.st.psm)+'</td><td>'+cell(r.a.pwp, r.st.pwp)+'</td><td>'+cell(r.a.ser, r.st.ser)+'</td>'+
+      '<td>'+cell(r.a.total, r.st.total)+'</td><td class="l"><span class="pill '+stt.cls+'">'+stt.txt+'</span></td></tr>';
+  });
+  $("rankBody").innerHTML = html || '<tr><td colspan="8" class="l" style="text-align:center;color:var(--muted);padding:18px">Tidak ada toko yang cocok dengan filter.</td></tr>';
+  document.querySelectorAll(".store-row").forEach(function(tr){ tr.addEventListener("click", function(){ openStore(tr.getAttribute("data-kd")); }); });
+}
+function openStore(kd){
+  var st=STORE_MAP[kd], a=storeAgg(kd);
+  $("dlgTitle").textContent=kd+" "+st.nm;
+  $("dlgSub").textContent=st.ac+" · Target PPS "+fmt(st.total)+" · Tercapai "+fmt(a.total)+" ("+pctTxt(a.total,st.total)+")";
+  var es=ENTRIES.filter(function(e){return e.kd===kd}).sort(function(x,y){ return x.date<y.date?-1:x.date>y.date?1:(x.shift-y.shift); });
+  var body='<table><thead><tr><th class="l">Tanggal</th><th>Shift</th><th>PSM</th><th>PWP</th><th>S. Gratis</th></tr></thead><tbody>';
+  if(!es.length) body+='<tr><td colspan="5" class="l" style="text-align:center;color:var(--muted)">Belum ada input untuk toko ini.</td></tr>';
+  es.forEach(function(e){ body+='<tr><td class="l">'+e.date+'</td><td>'+e.shift+'</td><td>'+fmt(e.psm)+'</td><td>'+fmt(e.pwp)+'</td><td>'+fmt(e.ser)+'</td></tr>'; });
+  body+='</tbody></table><p class="hint" style="margin-top:10px">Sisa menuju target — PSM '+fmt(Math.max(st.psm-a.psm,0))+' · PWP '+fmt(Math.max(st.pwp-a.pwp,0))+' · Serba Gratis '+fmt(Math.max(st.ser-a.ser,0))+'.</p>';
+  $("dlgBody").innerHTML=body;
+  $("storeDlg").showModal();
+}
+
+/* ---------------- Rekap ---------------- */
+function buildRekap(){
+  var scope=$("rkScope").value, acSel=$("rkAc").value;
+  var lines=["REKAP MONITORING PPS — AREA AUL (AM ANDI RUSLI)","Periode: Desember 2026 · Per "+todayStr(),""];
+  var acList = scope==="ac" ? [acSel] : ACS;
+  acList.forEach(function(ac){
+    var a=acAgg(ac);
+    lines.push("AC "+ac.toUpperCase()+" — PPS "+pctTxt(a.total,a.tTotal)+" ("+fmt(a.total)+"/"+fmt(a.tTotal)+")");
+    lines.push("PSM "+pctTxt(a.psm,a.tPsm)+" · PWP "+pctTxt(a.pwp,a.tPwp)+" · Serba Gratis "+pctTxt(a.ser,a.tSer)+" · Toko input "+a.reported.size+"/"+a.stores);
+    STORES.forEach(function(s){
+      if(s[2]!==ac) return;
+      var st=STORE_MAP[s[0]], g=storeAgg(st.kd), has=ENTRIES.some(function(e){return e.kd===st.kd});
+      lines.push(st.kd+" "+st.nm+"/PSM "+fmt(g.psm)+"/PWP "+fmt(g.pwp)+"/SG "+fmt(g.ser)+"/PPS "+(has?pctTxt(g.total,st.total):"BELUM INPUT"));
+    });
+    lines.push("");
+  });
+  var ta=areaAgg();
+  lines.push("TOTAL AREA AUL — PPS "+pctTxt(ta.total,ta.tTotal)+" ("+fmt(ta.total)+"/"+fmt(ta.tTotal)+") · Toko input "+ta.reported.size+"/"+STORES.length);
+  return lines.join("\n");
+}
+function renderRekap(){
+  var txt=buildRekap();
+  $("rkText").value=txt;
+  $("btnWa").href="https://wa.me/?text="+encodeURIComponent(txt);
+}
+
+/* ---------------- Data loading ---------------- */
+function setConn(live, msg){
+  LIVE=live;
+  $("connBadge").classList.toggle("live", live);
+  $("connText").textContent=msg;
+  $("saveNote").textContent = live
+    ? "Tersambung ke database bersama: input tersimpan dan langsung terlihat oleh AC dan toko lain."
+    : "Database bersama sedang tidak terjangkau: halaman menampilkan data terakhir yang berhasil dimuat, dan input baru tetap tersimpan di sesi halaman ini sampai koneksi kembali.";
+}
+/* Bentuk entri dari API: {tanggal, kode, shift, psm, pwp, ser} ->
+   bentuk internal halaman: {id, date, shift, kd, psm, pwp, ser, ts} */
+function mapApiEntry(x){
+  var d=String(x.tanggal||""), kd=String(x.kode||""), sh=String(x.shift||"1");
+  return { id:d+"|"+kd+"|"+sh, date:d, shift:sh, kd:kd,
+           psm:Number(x.psm)||0, pwp:Number(x.pwp)||0, ser:Number(x.ser)||0,
+           ts:Date.parse(d+"T00:00:00")||0 };
+}
+function loadData(){
+  if(!PPS_API_URL){ setConn(false, "Mode sesi — database bersama belum aktif"); renderAll(); return; }
+  fetch(PPS_API_URL).then(function(r){return r.json()}).then(function(j){
+    if(j && j.ok && Array.isArray(j.entries)){
+      var keys={};
+      var fromApi=j.entries.map(mapApiEntry).filter(function(e){ return STORE_MAP[e.kd]; });
+      fromApi.forEach(function(e){ keys[e.id]=true; });
+      /* Entri sesi yang belum ada di database (mis. disimpan saat offline) tetap ditampilkan. */
+      var sessionOnly=ENTRIES.filter(function(e){ return !keys[e.id]; });
+      ENTRIES=fromApi.concat(sessionOnly);
+      setConn(true,"Live — data dari database bersama");
+    }
+    else setConn(false,"Database tidak merespons — menampilkan data terakhir di halaman ini");
+    renderAll();
+  }).catch(function(){ setConn(false,"Database tidak terjangkau — menampilkan data terakhir di halaman ini"); renderAll(); });
+}
+function renderAll(){ renderKpis(); renderPreview(); renderRecent(); renderAcCards(); renderRank(); renderRekap(); }
+
+/* ---------------- Wiring ---------------- */
+document.querySelectorAll("nav.tabs button").forEach(function(b){ b.addEventListener("click", function(){
+  document.querySelectorAll("nav.tabs button").forEach(function(x){ x.setAttribute("aria-selected","false"); });
+  b.setAttribute("aria-selected","true");
+  document.querySelectorAll("section.panel").forEach(function(p){ p.classList.remove("on"); });
+  $("panel-"+b.getAttribute("data-tab")).classList.add("on");
+});});
+$("inDate").value=todayStr(); $("monDate").value=todayStr();
+fillAcSelects(); fillStoreSelect();
+$("inAcFilter").addEventListener("change", fillStoreSelect);
+$("inStore").addEventListener("change", renderPreview);
+["inPsm","inPwp","inSer"].forEach(function(id){ $(id).addEventListener("input", renderPreview); });
+$("btnSave").addEventListener("click", saveEntry);
+$("btnClear").addEventListener("click", function(){ $("inPsm").value=""; $("inPwp").value=""; $("inSer").value=""; renderPreview(); });
+$("inDate").addEventListener("change", loadData);
+$("monDate").addEventListener("change", loadData);
+["fltAc","fltQ","fltStatus"].forEach(function(id){ $(id).addEventListener("input", renderRank); $(id).addEventListener("change", renderRank); });
+["rkScope","rkAc"].forEach(function(id){ $(id).addEventListener("change", renderRekap); });
+$("btnRkRefresh").addEventListener("click", renderRekap);
+$("btnCopy").addEventListener("click", function(){
+  $("rkText").select();
+  if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText($("rkText").value).then(function(){ toast("Rekap tersalin."); }, function(){ document.execCommand("copy"); toast("Rekap tersalin."); }); }
+  else { document.execCommand("copy"); toast("Rekap tersalin."); }
+});
+$("dlgClose").addEventListener("click", function(){ $("storeDlg").close(); });
+loadData();
+</script>
+</body>
+</html>
